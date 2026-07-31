@@ -24,14 +24,22 @@ class PressureDAQ:
         此处以 LabJack T4 为例实现骨架——实际使用时替换为对应驱动。
         """
         if self.config.device_type == "labjack_t4":
-            from labjack import ljm
-            # handle = ljm.openS("T4", "USB", "ANY")
+            try:
+                from labjack import ljm
+                _has_labjack = True
+            except ImportError:
+                _has_labjack = False
+            # handle = ljm.openS("T4", "USB", "ANY") if _has_labjack else None
             # v_env = ljm.eReadName(handle, self.config.channel_env_pressure)
             # v_pipe = ljm.eReadName(handle, self.config.channel_pipe_pressure)
-            # 此处返回模拟值作为占位
+            # 此处返回模拟值作为占位（硬件未连接时）
             v_env, v_pipe = 0.0, 0.0
         elif self.config.device_type == "ni_usb6001":
-            import nidaqmx
+            try:
+                import nidaqmx
+                _has_nidaqmx = True
+            except ImportError:
+                _has_nidaqmx = False
             # 使用 nidaqmx 读取模拟输入通道
             v_env, v_pipe = 0.0, 0.0
         else:

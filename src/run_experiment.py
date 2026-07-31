@@ -34,22 +34,24 @@ def main():
 
     # 运行采集
     collector = SyncCollector(exp_cfg, daq, camera)
-    exp_dir = collector.run(duration_min=args.duration)
+    try:
+        exp_dir = collector.run(duration_min=args.duration)
 
-    # 写入元数据
-    create_metadata(exp_dir, {
-        "orifice_diameter_mm": args.orifice,
-        "oil_type": args.oil_type,
-        "target_env_pressure_mpa": args.target_pressure,
-        "injection_mode": args.injection_mode,
-        "injection_value": args.injection_value,
-        "capture_interval_s": args.interval,
-        "duration_min": args.duration,
-        "notes": args.notes,
-    })
+        # 写入元数据
+        create_metadata(exp_dir, {
+            "orifice_diameter_mm": args.orifice,
+            "oil_type": args.oil_type,
+            "target_env_pressure_mpa": args.target_pressure,
+            "injection_mode": args.injection_mode,
+            "injection_value": args.injection_value,
+            "capture_interval_s": args.interval,
+            "duration_min": args.duration,
+            "notes": args.notes,
+        })
 
-    print(f"[Done] Experiment data saved to: {exp_dir}")
-    camera.stop()
+        print(f"[Done] Experiment data saved to: {exp_dir}")
+    finally:
+        camera.stop()
 
 
 if __name__ == "__main__":

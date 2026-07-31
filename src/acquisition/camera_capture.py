@@ -1,5 +1,4 @@
 """CCD 相机采集"""
-import time
 from pathlib import Path
 import cv2
 import numpy as np
@@ -12,7 +11,6 @@ class CameraCapture:
     def __init__(self, config: CameraConfig):
         self.config = config
         self._cap: cv2.VideoCapture | None = None
-        self._frame_count = 0
 
     def initialize(self, camera_index: int = 0):
         """初始化相机。

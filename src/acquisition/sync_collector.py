@@ -1,6 +1,5 @@
 """同步采集控制器"""
 import time
-import json
 from pathlib import Path
 from datetime import datetime
 from acquisition.config import ExperimentConfig

@@ -839,7 +839,7 @@ print(f"标定公式: P(MPa) = {slope:.6f} × x + ({intercept:.6f})")
 
 #### 4.6.1 位置 1：`_read_raw_pressures()` 方法中的压力换算
 
-在 `pressure_daq.py` 第 48-51 行，当前代码为：
+在 `pressure_daq.py` 的 `_read_raw_pressures()` 方法末尾，找到含有 `TODO` 注释的占位代码块：
 
 ```python
 # 将电压转换为 MPa (根据传感器量程和输出范围换算)
@@ -848,6 +848,8 @@ p_env = v_env  # TODO: 替换为实际标定系数
 p_pipe = v_pipe  # TODO: 替换为实际标定系数
 ```
 
+**识别方法**：在文件中搜索 `# TODO: 替换为实际标定系数`，该注释出现在两个连续行上，是唯一且明确的标记。
+
 **应替换为**（示例系数，请替换为实际标定值）：
 
 ```python
@@ -855,7 +857,7 @@ p_pipe = v_pipe  # TODO: 替换为实际标定系数
 # 标定日期: ________
 # 标定公式: P(MPa) = a × raw_value + b
 # 环境温度: ________ °C
-# AIN0 (箱体压力, p_env): 管路压力传感器, 0-5 MPa, 4-20 mA
+# AIN0 (箱体压力, p_env): 箱体压力传感器, 0-5 MPa, 4-20 mA
 #   a_env = ________, b_env = ________
 # AIN1 (管路压力, p_pipe): 管路压力传感器, 0-5 MPa, 4-20 mA
 #   a_pipe = ________, b_pipe = ________
@@ -873,9 +875,13 @@ p_env = A_ENV * v_env + B_ENV
 p_pipe = A_PIPE * v_pipe + B_PIPE
 ```
 
+> **关于标定范围的说明**：
+> - **AIN1 (管路压力传感器, p_pipe)** — **必须标定**，这是本步骤的核心任务。该传感器用于测量注油管路压力，是实现恒压差控制的反馈源。
+> - **AIN0 (箱体压力传感器, p_env)** — **建议标定**（补充项）。该传感器用于监测箱体内围压。如果箱体法兰盖板上的数字压力表 (0.1 级) 已可提供足够精度的围压读数，则 AIN0 的标定可推迟到首次正式实验前。如果实验流程依赖 DAQ 自动记录 p_env，则一并标定。
+
 #### 4.6.2 位置 2：建议在类中添加标定属性（可选但推荐）
 
-在 `PressureDAQ` 类的 `__init__` 方法中（第 13-19 行附近），可添加标定系数作为实例属性：
+在 `PressureDAQ` 类的 `__init__` 方法中（搜索 `def __init__(self, config: DAQConfig):`），可添加标定系数作为实例属性：
 
 ```python
 def __init__(self, config: DAQConfig):
@@ -888,10 +894,10 @@ def __init__(self, config: DAQConfig):
     # === 压力传感器标定系数 ===
     # 标定日期: ________
     # 标定温度: ________ °C
-    # AIN0 (箱体压力, p_env)
+    # AIN0 (箱体压力传感器, p_env_mpa)
     self._cal_env_a = ________   # 斜率 a (MPa / 单位)
     self._cal_env_b = ________   # 截距 b (MPa)
-    # AIN1 (管路压力, p_pipe)
+    # AIN1 (管路压力传感器, p_pipe_mpa)
     self._cal_pipe_a = ________  # 斜率 a (MPa / 单位)
     self._cal_pipe_b = ________  # 截距 b (MPa)
 ```
@@ -908,16 +914,15 @@ p_pipe = self._cal_pipe_a * v_pipe + self._cal_pipe_b
 ```
 pressure_daq.py 中需要修改的位置：
 
-  Line 48-51 (原始代码):
-    48:     # 将电压转换为 MPa (根据传感器量程和输出范围换算)
-    49:     # 假设传感器输出 0~5V 对应 0~5 MPa
-    50:     p_env = v_env  # TODO: 替换为实际标定系数
-    51:     p_pipe = v_pipe  # TODO: 替换为实际标定系数
+  ★ 位置 1 (必须修改) — _read_raw_pressures() 方法末尾:
+    搜索标识: 包含 "# TODO: 替换为实际标定系数" 的连续两行
+    (位于 "p_env = v_env" 和 "p_pipe = v_pipe" 之后)
+    → 替换为标定系数换算（见 4.6.1 节）
 
-  → 替换为标定系数换算（见 4.6.1 或 4.6.2 节）
-
-  可选 Line 13-19 (建议增加标定属性):
-    在 __init__ 方法中增加 self._cal_* 属性
+  ★ 位置 2 (推荐修改) — __init__ 方法体内:
+    搜索标识: "def __init__(self, config: DAQConfig):"
+    在方法体末尾（self._start_time = None 之后）添加标定系数属性
+    → 见 4.6.2 节
 ```
 
 ### 4.7 标定后验证
@@ -950,7 +955,7 @@ pressure_daq.py 中需要修改的位置：
 |--------|------|------|
 | 5 点标定数据完整 | 0, 0.5, 1.0, 1.5, 2.0 MPa 各点均有参考值和 DAQ 原始值 | □ OK |
 | 线性拟合优度 R² | ≥ 0.999 | □ OK |
-| 标定系数已写入 pressure_daq.py | 代码已更新 (行 48-51 处 TODO 已替换) | □ OK |
+| 标定系数已写入 pressure_daq.py | 代码已更新 (搜索 "# TODO: 替换为实际标定系数" 确认已替换) | □ OK |
 | 验证点误差 | ≤ 0.5% FS (≤ 0.025 MPa) | □ OK |
 
 ### 4.9 标定系数速查卡片
@@ -964,10 +969,10 @@ pressure_daq.py 中需要修改的位置：
 │  标定日期：________________                  │
 │  标定温度：________ °C                       │
 │                                              │
-│  AIN0 (箱体压力, p_env_mpa):                  │
+│  AIN0 (箱体压力传感器, p_env_mpa):              │
 │    P = ______ × V + ______                   │
 │                                              │
-│  AIN1 (管路压力, p_pipe_mpa):                 │
+│  AIN1 (管路压力传感器, p_pipe_mpa):             │
 │    P = ______ × V + ______                   │
 │                                              │
 │  下次标定日期：________________              │
@@ -1473,21 +1478,22 @@ python run_experiment.py --duration 30 --interval 5 --orifice 0.5 \
 ```
 文件：src/acquisition/pressure_daq.py
 
-需要修改的位置：
-
-  ★ 位置 1 (必须修改) — Line 48-51:
-    原始代码中含有 TODO 注释的占位代码,
-    须替换为基于标定系数的实际换算公式。
+★ 位置 1 (必须修改) — _read_raw_pressures() 方法末尾:
+    搜索字符串: "# TODO: 替换为实际标定系数"
+    该注释出现在两个连续行上 (p_env = v_env 和 p_pipe = v_pipe 之后)，
+    是唯一且明确的标记。
+    → 将两行 TODO 占位代码替换为基于标定系数的实际换算公式。
     见本文档 4.6.1 节。
 
-  ★ 位置 2 (推荐修改) — Line 13-19:
-    在 PressureDAQ.__init__() 方法中增加标定系数实例属性,
-    并在 _read_raw_pressures() 中使用这些属性。
+★ 位置 2 (推荐修改) — __init__ 方法体内:
+    搜索字符串: "def __init__(self, config: DAQConfig):"
+    在方法体末尾 (self._start_time = None 之后) 添加标定系数实例属性，
+    并在 _read_raw_pressures() 末尾使用 self._cal_env_a 等属性。
     见本文档 4.6.2 节。
 
-  关联文件 (无需修改, 仅供参考)：
-    - src/acquisition/config.py: DAQConfig 定义通道名称 (AIN0, AIN1)
-    - src/run_experiment.py: 实验运行入口, 调用 PressureDAQ
+关联文件 (无需修改, 仅供参考)：
+  - src/acquisition/config.py: DAQConfig 定义通道名称 (AIN0, AIN1)
+  - src/run_experiment.py: 实验运行入口, 调用 PressureDAQ
 ```
 
 ---

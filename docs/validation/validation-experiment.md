@@ -733,6 +733,7 @@ CCD 观察：
 # analysis_pressure_curves.py
 """绘制 V-01/V-02/V-03 的压力数据曲线 (P_env, P_pipe, ΔP vs time)"""
 
+import argparse
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib
@@ -744,13 +745,15 @@ matplotlib.rcParams['font.sans-serif'] = ['SimHei', 'Microsoft YaHei', 'DejaVu S
 matplotlib.rcParams['axes.unicode_minus'] = False
 
 # ============================================================
-# 配置：修改以下路径为实际实验目录
+# 配置：修改此处为实际实验数据目录
 # ============================================================
+EXP_BASE_DIR = Path("D:/experiments")  # 修改此处为实际实验数据目录
 EXPERIMENTS = {
-    "V-01 (0.3mm, 恒ΔP=0.5MPa)": Path("D:/experiments/experiment_V01_YYYY-MM-DD_HH-mm-ss"),
-    "V-02 (0.5mm, 恒ΔP=0.5MPa)": Path("D:/experiments/experiment_V02_YYYY-MM-DD_HH-mm-ss"),
-    "V-03 (0.5mm, 恒流量=1mL/min)": Path("D:/experiments/experiment_V03_YYYY-MM-DD_HH-mm-ss"),
+    "V-01 (0.3mm, 恒ΔP=0.5MPa)": EXP_BASE_DIR / "experiment_V01_YYYY-MM-DD_HH-mm-ss",
+    "V-02 (0.5mm, 恒ΔP=0.5MPa)": EXP_BASE_DIR / "experiment_V02_YYYY-MM-DD_HH-mm-ss",
+    "V-03 (0.5mm, 恒流量=1mL/min)": EXP_BASE_DIR / "experiment_V03_YYYY-MM-DD_HH-mm-ss",
 }
+# 修改以上路径占位符 YYYY-MM-DD_HH-mm-ss 为实际实验目录时间戳
 
 
 def load_pressure_data(exp_dir: Path) -> pd.DataFrame:
@@ -854,7 +857,20 @@ def print_pressure_statistics(df: pd.DataFrame, label: str):
 
 # ========== 主执行 ==========
 if __name__ == "__main__":
-    output_dir = Path("D:/experiments/analysis")
+    parser = argparse.ArgumentParser(description="绘制验证实验压力曲线")
+    parser.add_argument("--exp-dir", type=Path, default=EXP_BASE_DIR,
+                        help=f"实验数据根目录 (默认: {EXP_BASE_DIR})")
+    parser.add_argument("--output", type=Path, default=None,
+                        help="图表输出目录 (默认: <exp-dir>/analysis)")
+    args = parser.parse_args()
+
+    # 若传入了 --exp-dir，更新 EXPERIMENTS 中的路径前缀
+    if args.exp_dir != EXP_BASE_DIR:
+        for label in EXPERIMENTS:
+            old_path = EXPERIMENTS[label]
+            EXPERIMENTS[label] = args.exp_dir / old_path.name
+
+    output_dir = args.output or (args.exp_dir / "analysis")
     output_dir.mkdir(parents=True, exist_ok=True)
     
     for label, exp_dir in EXPERIMENTS.items():
@@ -878,8 +894,20 @@ if __name__ == "__main__":
 # extract_keyframes.py
 """从实验中提取指定时间点的关键帧图像"""
 
+import argparse
 import shutil
 from pathlib import Path
+
+# ============================================================
+# 配置：修改此处为实际实验数据目录
+# ============================================================
+EXP_BASE_DIR = Path("D:/experiments")  # 修改此处为实际实验数据目录
+EXP_PATHS = [
+    EXP_BASE_DIR / "experiment_V01_YYYY-MM-DD_HH-mm-ss",
+    EXP_BASE_DIR / "experiment_V02_YYYY-MM-DD_HH-mm-ss",
+    EXP_BASE_DIR / "experiment_V03_YYYY-MM-DD_HH-mm-ss",
+]
+# 修改以上路径占位符 YYYY-MM-DD_HH-mm-ss 为实际实验目录时间戳
 
 
 def extract_keyframes(exp_dir: Path, interval_s: float = 5.0,
@@ -935,13 +963,12 @@ def extract_keyframes(exp_dir: Path, interval_s: float = 5.0,
 
 # ========== 主执行 ==========
 if __name__ == "__main__":
-    import sys
-    
-    exp_paths = [
-        Path("D:/experiments/experiment_V01_YYYY-MM-DD_HH-mm-ss"),
-        Path("D:/experiments/experiment_V02_YYYY-MM-DD_HH-mm-ss"),
-        Path("D:/experiments/experiment_V03_YYYY-MM-DD_HH-mm-ss"),
-    ]
+    parser = argparse.ArgumentParser(description="提取验证实验关键帧")
+    parser.add_argument("--exp-dir", type=Path, default=EXP_BASE_DIR,
+                        help=f"实验数据根目录 (默认: {EXP_BASE_DIR})")
+    args = parser.parse_args()
+
+    exp_paths = [args.exp_dir / p.name for p in EXP_PATHS] if args.exp_dir != EXP_BASE_DIR else EXP_PATHS
     
     for exp_path in exp_paths:
         try:
@@ -1392,6 +1419,7 @@ pip install pandas matplotlib numpy opencv-python
 # quick_analysis.py
 """验证实验一键快速分析脚本"""
 
+import argparse
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib
@@ -1401,6 +1429,12 @@ import json
 
 matplotlib.rcParams['font.sans-serif'] = ['SimHei', 'Microsoft YaHei', 'DejaVu Sans']
 matplotlib.rcParams['axes.unicode_minus'] = False
+
+# ============================================================
+# 配置：修改此处为实际实验数据目录
+# ============================================================
+EXP_BASE_DIR = Path("D:/experiments")  # 修改此处为实际实验数据目录
+# 修改以下路径占位符 YYYY-MM-DD_HH-mm-ss 为实际实验目录时间戳
 
 
 def analyze_experiment(exp_dir: Path, label: str, target_dp: float = None):
@@ -1459,18 +1493,24 @@ def analyze_experiment(exp_dir: Path, label: str, target_dp: float = None):
 
 # ========== 主程序 ==========
 if __name__ == "__main__":
-    # 修改以下路径为实际实验目录
+    parser = argparse.ArgumentParser(description="验证实验一键快速分析")
+    parser.add_argument("--exp-dir", type=Path, default=EXP_BASE_DIR,
+                        help=f"实验数据根目录 (默认: {EXP_BASE_DIR})")
+    parser.add_argument("--output", type=Path, default=None,
+                        help="JSON 输出目录 (默认: <exp-dir>/analysis)")
+    args = parser.parse_args()
+
     experiments = {
         "V-01 (0.3mm, 恒ΔP=0.5MPa)": (
-            Path("D:/experiments/experiment_V01_YYYY-MM-DD_HH-mm-ss"),
+            args.exp_dir / "experiment_V01_YYYY-MM-DD_HH-mm-ss",
             0.5  # target ΔP
         ),
         "V-02 (0.5mm, 恒ΔP=0.5MPa)": (
-            Path("D:/experiments/experiment_V02_YYYY-MM-DD_HH-mm-ss"),
+            args.exp_dir / "experiment_V02_YYYY-MM-DD_HH-mm-ss",
             0.5
         ),
         "V-03 (0.5mm, 恒流量=1mL/min)": (
-            Path("D:/experiments/experiment_V03_YYYY-MM-DD_HH-mm-ss"),
+            args.exp_dir / "experiment_V03_YYYY-MM-DD_HH-mm-ss",
             None  # 恒流量模式，无 target ΔP
         ),
     }
@@ -1483,7 +1523,8 @@ if __name__ == "__main__":
     
     # 保存为 JSON
     if all_results:
-        output_path = Path("D:/experiments/analysis/validation_summary.json")
+        output_dir = args.output or (args.exp_dir / "analysis")
+        output_path = output_dir / "validation_summary.json"
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with open(output_path, "w", encoding="utf-8") as f:
             json.dump(all_results, f, indent=2, ensure_ascii=False)

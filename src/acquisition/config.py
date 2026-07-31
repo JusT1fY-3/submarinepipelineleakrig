@@ -18,6 +18,7 @@ class CameraConfig:
     exposure_time_us: int = 10000
     gain_db: float = 0.0
     capture_interval_s: float = 5.0  # 抓拍间隔（秒）
+    device_serial: str | None = None  # 筛选特定相机序列号；None 则使用第一个设备
 
 
 @dataclass

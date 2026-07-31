@@ -36,24 +36,26 @@ class SyncCollector:
         print(f"[Experiment] Running for {duration_min} min, "
               f"capture every {interval}s...")
 
-        while time.time() < end_time:
-            t0 = time.time()
-            # 抓取一帧
-            try:
-                img = self.camera.capture_frame()
-                img_path = self._exp_dir / "images" / f"frame_{frame_count:05d}.tiff"
-                self.camera.save_frame(img, img_path)
-                frame_count += 1
-            except Exception as e:
-                print(f"[Warning] Frame {frame_count} capture error: {e}")
+        try:
+            while time.time() < end_time:
+                t0 = time.time()
+                # 抓取一帧
+                try:
+                    img = self.camera.capture_frame()
+                    img_path = self._exp_dir / "images" / f"frame_{frame_count:05d}.tiff"
+                    self.camera.save_frame(img, img_path)
+                    frame_count += 1
+                except Exception as e:
+                    print(f"[Warning] Frame {frame_count} capture error: {e}")
 
-            # 按间隔等待
-            elapsed = time.time() - t0
-            sleep_time = interval - elapsed
-            if sleep_time > 0:
-                time.sleep(sleep_time)
+                # 按间隔等待
+                elapsed = time.time() - t0
+                time.sleep(max(0, interval - elapsed))
 
-        print(f"[Experiment] Captured {frame_count} frames")
-        pressure_data = self.daq.stop()
-        self.daq.save_csv(pressure_data, self._exp_dir / "pressure.csv")
+            print(f"[Experiment] Captured {frame_count} frames")
+        finally:
+            # 确保压力数据在异常时也能被保存
+            pressure_data = self.daq.stop()
+            self.daq.save_csv(pressure_data, self._exp_dir / "pressure.csv")
+
         return self._exp_dir

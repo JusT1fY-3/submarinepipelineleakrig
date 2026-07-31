@@ -21,8 +21,17 @@ class CameraCapture:
         # 尝试使用 Basler pypylon
         try:
             from pypylon import pylon
+            self._pylon = pylon
             self._backend = "pypylon"
-            self._camera = pylon.InstantCamera(pylon.TlFactory.GetInstance().CreateFirstDevice())
+            device = pylon.TlFactory.GetInstance().CreateFirstDevice()
+            if self.config.device_serial is not None:
+                # 按序列号筛选相机
+                tl_factory = pylon.TlFactory.GetInstance()
+                for dev_info in tl_factory.EnumerateDevices():
+                    if dev_info.GetSerialNumber() == self.config.device_serial:
+                        device = tl_factory.CreateDevice(dev_info)
+                        break
+            self._camera = pylon.InstantCamera(device)
             self._camera.Open()
             self._camera.ExposureTime.SetValue(self.config.exposure_time_us)
             self._camera.Gain.SetValue(self.config.gain_db)
@@ -41,7 +50,7 @@ class CameraCapture:
     def capture_frame(self) -> np.ndarray:
         """抓取单帧图像（灰度）"""
         if self._backend == "pypylon":
-            grab_result = self._camera.RetrieveResult(5000, pylon.TimeoutHandling_ThrowException)
+            grab_result = self._camera.RetrieveResult(5000, self._pylon.TimeoutHandling_ThrowException)
             if grab_result.GrabSucceeded():
                 img = grab_result.Array
                 grab_result.Release()

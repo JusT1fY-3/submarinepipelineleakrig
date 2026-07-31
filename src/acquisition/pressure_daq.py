@@ -1,4 +1,5 @@
 """压力数据采集（DAQ）"""
+from __future__ import annotations
 import time
 import csv
 from pathlib import Path

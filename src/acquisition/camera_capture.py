@@ -1,4 +1,5 @@
 """CCD 相机采集"""
+from __future__ import annotations
 from pathlib import Path
 import cv2
 import numpy as np

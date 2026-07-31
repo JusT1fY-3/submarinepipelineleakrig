@@ -1,4 +1,5 @@
 """同步采集控制器"""
+from __future__ import annotations
 import time
 from pathlib import Path
 from datetime import datetime
